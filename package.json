@@ -1,0 +1,64 @@
+{
+  "name": "cauce",
+  "productName": "Cauce",
+  "version": "1.0.0",
+  "description": "A simple, modern Windows Markdown reader and editor with a side-by-side live HTML preview.",
+  "main": "src/main.js",
+  "private": true,
+  "author": "Luis E Mtz S",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.lmart89.cauce",
+    "productName": "Cauce",
+    "copyright": "Copyright © 2026",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cauce",
+      "artifactName": "Cauce-Setup-${version}.${ext}"
+    },
+    "fileAssociations": [
+      {
+        "ext": "md",
+        "name": "Markdown Document",
+        "description": "Markdown document",
+        "role": "Editor"
+      }
+    ]
+  },
+  "dependencies": {
+    "highlight.js": "^11.13.0",
+    "markdown-it": "^15.2.2"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
