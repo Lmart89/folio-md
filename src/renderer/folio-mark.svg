@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Folio Text Editor</title>
+<rect x="24" y="24" width="464" height="464" rx="72" fill="#fff" stroke="#111" stroke-width="14"/>
+<g transform="translate(8,0)"><g fill="#111"><rect x="196" y="110" width="170" height="30"/><rect x="346" y="110" width="20" height="58"/><rect x="228" y="110" width="40" height="190"/><rect x="268" y="204" width="64" height="24"/><rect x="318" y="192" width="14" height="48"/><path d="M228,290 L268,290 C300,330 296,360 248,420 C200,360 196,330 228,290 Z"/></g><circle cx="248" cy="338" r="10" fill="#fff"/><line x1="248" y1="348" x2="248" y2="416" stroke="#fff" stroke-width="5"/><line x1="150" y1="434" x2="380" y2="434" stroke="#111" stroke-width="6" stroke-linecap="round"/></g>
+</svg>

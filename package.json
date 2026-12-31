@@ -1,8 +1,8 @@
 {
-  "name": "cauce",
-  "productName": "Cauce",
+  "name": "folio-md",
+  "productName": "Folio MD",
   "version": "1.0.0",
-  "description": "A simple, modern Windows Markdown reader and editor with a side-by-side live HTML preview.",
+  "description": "A minimal Code & Markdown editor for Windows with a side-by-side live HTML preview.",
   "main": "src/main.js",
   "private": true,
   "author": "Luis E Mtz S",
@@ -13,8 +13,8 @@
     "dist": "electron-builder --win nsis"
   },
   "build": {
-    "appId": "com.lmart89.cauce",
-    "productName": "Cauce",
+    "appId": "com.lmart89.foliomd",
+    "productName": "Folio MD",
     "copyright": "Copyright © 2026",
     "directories": {
       "output": "dist",
@@ -41,8 +41,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Cauce",
-      "artifactName": "Cauce-Setup-${version}.${ext}"
+      "shortcutName": "Folio MD",
+      "artifactName": "Folio-MD-Setup-${version}.${ext}"
     },
     "fileAssociations": [
       {

@@ -1,6 +1,8 @@
-# Cauce
+# Folio MD
 
-A simple, modern Windows desktop app to read and edit Markdown files. The Markdown source and the rendered HTML page sit side by side and update together.
+A minimal Code & Markdown editor for Windows. The Markdown source and the rendered HTML page sit side by side and update together.
+
+Folio MD is the desktop member of the Folio family. It is separate from Folio Text Editor for Kindle, and it is not affiliated with foliomd.app.
 
 Built with Electron, `markdown-it`, and `highlight.js`.
 
@@ -31,9 +33,13 @@ npm start
 npm run dist
 ```
 
-The installer is written to `dist/Cauce-Setup-1.0.0.exe`. The unpacked app is in `dist/win-unpacked/`.
+The installer is written to `dist/Folio-MD-Setup-1.0.0.exe`. The unpacked app is in `dist/win-unpacked/`.
 
 The installer is not code-signed, so Windows may show a SmartScreen warning.
+
+## Logo
+
+The app icon comes from the Folio mark (`build/folio-mark.svg`). `build/make-icon.ps1` draws it into `build/icon.ico`, `build/icon.png`, and `src/icon.ico`.
 
 ## Shortcuts
 

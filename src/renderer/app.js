@@ -87,7 +87,7 @@
     els.editorToggleLabel.textContent = state.editorVisible ? 'Hide editor' : 'Show editor';
     els.editorToggleBtn.title = state.editorVisible ? 'Hide editor (Ctrl+E)' : 'Show editor (Ctrl+E)';
 
-    const title = `${state.name}${state.dirty ? ' •' : ''} — Cauce`;
+    const title = `${state.name}${state.dirty ? ' •' : ''} — Folio MD`;
     document.title = title;
     api.setTitle(title);
     api.setDirty(state.dirty);
@@ -393,7 +393,7 @@
     els.divider.setAttribute('aria-valuenow', String(Math.round(clamped)));
     if (persist) {
       try {
-        window.localStorage.setItem('cauce.split', String(clamped));
+        window.localStorage.setItem('foliomd.split', String(clamped));
       } catch {
         // The split still works without saved preferences.
       }
@@ -402,7 +402,7 @@
 
   function restoreSplit() {
     try {
-      const saved = Number(window.localStorage.getItem('cauce.split'));
+      const saved = Number(window.localStorage.getItem('foliomd.split'));
       if (Number.isFinite(saved) && saved >= 28 && saved <= 72) {
         setSplitPercent(saved, false);
       }
@@ -529,7 +529,7 @@
     updateStatus();
     if (persist) {
       try {
-        window.localStorage.setItem('cauce.editorVisible', visible ? '1' : '0');
+        window.localStorage.setItem('foliomd.editorVisible', visible ? '1' : '0');
       } catch {
         // The toggle still works without saved preferences.
       }
@@ -541,7 +541,7 @@
 
   function restoreEditorVisibility() {
     try {
-      const saved = window.localStorage.getItem('cauce.editorVisible');
+      const saved = window.localStorage.getItem('foliomd.editorVisible');
       if (saved === '0') state.editorVisible = false;
     } catch {
       // Keep both panes visible.

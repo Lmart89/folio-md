@@ -1,6 +1,6 @@
 # Field Notes from the Quiet Web
 
-A small sample file for **Cauce**. Keep it open, edit a line on the left, and watch the page change on the right.
+A small sample file for **Folio MD**. Keep it open, edit a line on the left, and watch the page change on the right.
 
 > Good tools get out of the way. The words stay in front of you, and the structure follows close behind.
 

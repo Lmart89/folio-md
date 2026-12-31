@@ -74,29 +74,13 @@ button {
   gap: 9px;
 }
 
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
+.brand-logo {
+  display: block;
+  flex: none;
   width: 27px;
   height: 27px;
   border-radius: 8px;
-  background: #f4eee2;
-  color: #1f2d28;
-  font-family: "Segoe UI", Arial, sans-serif;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: -0.06em;
-  box-shadow: inset 0 -1px 0 rgba(31, 45, 40, 0.18);
-}
-
-.brand-mark i {
-  color: var(--accent);
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: -0.1em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 .brand-name {
@@ -104,6 +88,15 @@ button {
   font-size: 13px;
   font-weight: 650;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.brand-sub {
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  color: #a9b6ae;
+  font-size: 11.5px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -1241,7 +1234,8 @@ button {
     min-width: 300px;
   }
 
-  .brand-name {
+  .brand-name,
+  .brand-sub {
     display: none;
   }
 

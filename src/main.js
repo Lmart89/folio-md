@@ -14,7 +14,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const APP_NAME = 'Cauce';
+const APP_NAME = 'Folio MD';
 const MARKDOWN_EXTENSIONS = new Set(['.md', '.markdown', '.mdown', '.mkd', '.mdwn', '.mdtxt', '.mdtext']);
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.avif']);
 const OPEN_FILTERS = [
@@ -287,7 +287,7 @@ if (!hasSingleInstanceLock) {
 
   app.whenReady().then(() => {
     if (process.platform === 'win32') {
-      app.setAppUserModelId('com.lmart89.cauce');
+      app.setAppUserModelId('com.lmart89.foliomd');
     }
 
     pendingOpenPath = findMarkdownArg(process.argv);
