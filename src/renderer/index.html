@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https: http: md-asset:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http: md-asset:; font-src 'self'; connect-src 'none'; frame-src page-preview:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Folio MD</title>
   <link rel="stylesheet" href="styles.css">
@@ -108,7 +108,7 @@
             <span class="pane-meta" id="editorMeta">Markdown source</span>
           </div>
           <div class="editor-wrap">
-            <textarea id="editor" spellcheck="true" autocomplete="off" autocapitalize="off" placeholder="Start writing in Markdown…" aria-label="Markdown editor"></textarea>
+            <div id="editor" class="editor-host" aria-label="Editor"></div>
           </div>
         </section>
 
@@ -123,6 +123,7 @@
           </div>
           <div class="preview-scroll" id="previewScroll">
             <article class="markdown-body" id="preview"></article>
+            <iframe class="page-frame" id="pageFrame" title="Web page preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" hidden></iframe>
             <div class="preview-empty" id="previewEmpty" hidden>
               <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
                 <rect x="10" y="6" width="28" height="36" rx="4" stroke="currentColor" stroke-width="2"/>
@@ -165,6 +166,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
+  <script src="editor.bundle.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

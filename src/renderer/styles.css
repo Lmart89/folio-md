@@ -588,6 +588,16 @@ button {
   display: none;
 }
 
+.workspace.preview-hidden .preview-pane,
+.workspace.preview-hidden .divider {
+  display: none;
+}
+
+.workspace.preview-hidden .editor-pane {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
 .pane-head {
   display: flex;
   flex: 0 0 39px;
@@ -660,33 +670,12 @@ button {
   min-height: 0;
 }
 
-#editor {
-  display: block;
+.editor-host {
   width: 100%;
   height: 100%;
-  margin: 0;
-  padding: 28px 30px 70px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: #2b3631;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.78;
-  tab-size: 2;
-  caret-color: var(--accent);
-  resize: none;
+  min-height: 0;
+  overflow: hidden;
   user-select: text;
-}
-
-#editor::placeholder {
-  color: #a4aaa2;
-}
-
-#editor::selection {
-  background: #f3c6b4;
-  color: #2b1a12;
 }
 
 .divider {
@@ -733,6 +722,19 @@ button {
   background:
     linear-gradient(90deg, rgba(222, 213, 198, 0.22) 1px, transparent 1px) 50% 0 / min(820px, 100%) 100% no-repeat,
     var(--paper-light);
+}
+
+.preview-scroll.page-mode {
+  padding: 0;
+  background: #ffffff;
+}
+
+.page-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ffffff;
 }
 
 .markdown-body {

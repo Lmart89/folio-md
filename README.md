@@ -4,18 +4,21 @@ A minimal Code & Markdown editor for Windows. The Markdown source and the render
 
 Folio MD is the desktop member of the Folio family. It is separate from Folio Text Editor for Kindle, and it is not affiliated with foliomd.app.
 
-Built with Electron, `markdown-it`, and `highlight.js`.
+Built with Electron, `markdown-it`, `highlight.js`, and CodeMirror 6.
 
 ## Features
 
-- Opens Markdown, code, and plain text files. C, C++, JavaScript, TypeScript, Python, JSON, HTML, CSS, and other common languages get syntax highlighting in the preview.
-- Side-by-side view: source editor on the left, live preview on the right.
-- Hide the editor (Ctrl+E) to read the preview at full width. The app remembers your choice.
+- Opens Markdown, code, and plain text files.
+- Three ways to view a file, based on its type:
+  - **Markdown**: the editor and the rendered HTML preview sit side by side and update together.
+  - **HTML, XHTML, and SVG**: the editor and the rendered web page sit side by side. The page runs its own scripts and loads local CSS, JavaScript, and images from the same folder.
+  - **Other code and text files**: only the editor is shown, at full width, with syntax highlighting as you type.
+- The editor has line numbers and syntax highlighting for C, C++, JavaScript, TypeScript, Python, JSON, HTML, XML, CSS, Markdown, YAML, SQL, Java, Go, Rust, PHP, Ruby, C#, Kotlin, Swift, Lua, Perl, R, Shell, and Diff.
+- Hide the editor (Ctrl+E) to read the preview at full width when a preview is shown. The app remembers your choice.
 - Open, new, save, and save as, with a prompt before discarding unsaved changes.
-- Live preview as you type, with syntax highlighting for code blocks.
-- Local images, tables, lists, quotes, and strikethrough.
+- Local images, tables, lists, quotes, and strikethrough in Markdown.
 - Draggable divider between the editor and the preview, with a remembered position.
-- Drag and drop a `.md` file onto the window to open it.
+- Drag and drop any text file onto the window to open it.
 - Opens `.md` files from Explorer after installation, in the running app window.
 - Raw HTML inside Markdown is shown as text, not rendered, for safety.
 
@@ -46,18 +49,19 @@ The app icon comes from the Folio mark (`build/folio-mark.svg`). `build/make-ico
 
 | Key | Action |
 | --- | --- |
-| Ctrl+O | Open a Markdown file |
+| Ctrl+O | Open a file |
 | Ctrl+N | New document |
 | Ctrl+S | Save |
 | Ctrl+Shift+S | Save as |
-| Ctrl+E | Hide or show the editor |
-| Tab | Insert two spaces in the editor |
+| Ctrl+E | Hide or show the editor (when a preview is shown) |
+| Tab | Indent in the editor |
+| Ctrl+F | Find in the editor |
 
 ## Notes
 
-- For Markdown files the preview shows the rendered page. For code and text files the preview shows the highlighted source, read-only.
+- Markdown previews render the page; HTML-family previews render the page in a sandboxed frame; other text files have no preview.
 - Binary files (for example images or programs) are not opened.
-- Relative image paths resolve from the folder of the open Markdown file.
+- Relative paths resolve from the folder of the open file.
 - The window title shows the file name and a dot when there are unsaved changes.
 
 ## License

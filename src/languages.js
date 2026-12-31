@@ -36,8 +36,9 @@ const EXTENSION_LANGUAGES = {
 
   // Web and data
   json: ['json', 'JSON', 'JSON'],
-  html: ['xml', 'HTML', 'HTML'],
-  htm: ['xml', 'HTML', 'HTML'],
+  html: ['html', 'HTML', 'HTML'],
+  htm: ['html', 'HTML', 'HTML'],
+  xhtml: ['html', 'XHTML', 'HTML'],
   xml: ['xml', 'XML', 'XML'],
   svg: ['xml', 'SVG', 'SVG'],
   css: ['css', 'CSS', 'CSS'],
@@ -75,7 +76,10 @@ const EXTENSION_LANGUAGES = {
   log: ['plaintext', 'Plain text', 'TXT'],
 };
 
-const PLAIN_TEXT = Object.freeze({ id: 'plaintext', name: 'Plain text', badge: 'TXT', markdown: false });
+const PLAIN_TEXT = Object.freeze({ id: 'plaintext', name: 'Plain text', badge: 'TXT', markdown: false, preview: 'none' });
+
+// Web page files: shown as a rendered page beside the editor, like Markdown.
+const PAGE_EXTENSIONS = new Set(['html', 'htm', 'xhtml', 'svg']);
 
 // Extensions without the dot, for the Open and Save dialogs.
 const TEXT_EXTENSIONS = Object.keys(EXTENSION_LANGUAGES);
@@ -85,7 +89,11 @@ function detectLanguage(filePath) {
   const entry = EXTENSION_LANGUAGES[ext];
   if (!entry) return { ...PLAIN_TEXT };
   const [id, name, badge] = entry;
-  return { id, name, badge, markdown: id === 'markdown' };
+  const markdown = id === 'markdown';
+  let preview = 'none';
+  if (markdown) preview = 'markdown';
+  else if (PAGE_EXTENSIONS.has(ext)) preview = 'page';
+  return { id, name, badge, markdown, preview };
 }
 
 module.exports = { detectLanguage, TEXT_EXTENSIONS };

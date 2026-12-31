@@ -20,6 +20,7 @@
     welcomeNewBtn: $('welcomeNewBtn'),
     editor: $('editor'),
     preview: $('preview'),
+    pageFrame: $('pageFrame'),
     previewScroll: $('previewScroll'),
     previewEmpty: $('previewEmpty'),
     divider: $('divider'),
@@ -37,7 +38,7 @@
     toast: $('toast'),
   };
 
-  const DEFAULT_LANGUAGE = Object.freeze({ id: 'markdown', name: 'Markdown', badge: 'MD', markdown: true });
+  const DEFAULT_LANGUAGE = Object.freeze({ id: 'markdown', name: 'Markdown', badge: 'MD', markdown: true, preview: 'markdown' });
 
   const state = {
     path: null,
@@ -49,7 +50,9 @@
     language: DEFAULT_LANGUAGE,
   };
 
+  let editor = null;
   let previewTimer = null;
+  let previewSeq = 0;
   let toastTimer = null;
   let closePending = false;
   let openPending = false;
@@ -58,6 +61,18 @@
   if (!api) {
     els.fileState.textContent = 'Preload bridge is not available';
     return;
+  }
+
+  if (window.FolioEditor && typeof window.FolioEditor.createEditor === 'function') {
+    editor = window.FolioEditor.createEditor({
+      parent: els.editor,
+      initialValue: '',
+      languageId: DEFAULT_LANGUAGE.id,
+      onChange: handleEditorChange,
+      onCursor: updateCursor,
+    });
+  } else {
+    showToast('Editor engine is not available.', 'error');
   }
 
   /* ---------- Small UI helpers ---------- */
@@ -87,19 +102,24 @@
     els.saveBtn.disabled = !state.hasDoc;
     els.saveAsBtn.disabled = !state.hasDoc;
 
+    const lang = state.language;
+    const hasPreview = lang.preview !== 'none';
+    const editorShown = !hasPreview || state.editorVisible;
+
     els.welcome.hidden = state.hasDoc;
     els.workspace.hidden = !state.hasDoc;
-    els.workspace.classList.toggle('editor-hidden', !state.editorVisible);
+    els.workspace.classList.toggle('preview-hidden', !hasPreview);
+    els.workspace.classList.toggle('editor-hidden', !editorShown);
 
+    els.editorToggleBtn.hidden = !hasPreview;
     els.editorToggleBtn.setAttribute('aria-pressed', String(!state.editorVisible));
     els.editorToggleLabel.textContent = state.editorVisible ? 'Hide editor' : 'Show editor';
     els.editorToggleBtn.title = state.editorVisible ? 'Hide editor (Ctrl+E)' : 'Show editor (Ctrl+E)';
 
-    const lang = state.language;
     els.editorBadge.textContent = lang.badge;
     els.editorMeta.textContent = lang.markdown ? 'Markdown source' : `${lang.name} source`;
     els.previewBadge.textContent = lang.markdown ? 'HTML' : lang.badge;
-    els.previewMetaLabel.textContent = lang.markdown ? 'Updates as you type' : 'Highlighted as you type';
+    els.previewMetaLabel.textContent = lang.markdown ? 'Updates as you type' : 'Rendered as you type';
     els.docLanguage.textContent = lang.name;
 
     const title = `${state.name}${state.dirty ? ' •' : ''} — Folio MD`;
@@ -122,18 +142,17 @@
   }
 
   function updateCursor() {
-    const value = els.editor.value;
-    const position = els.editor.selectionStart;
-    const lines = value.slice(0, position).split('\n');
-    const line = lines.length;
-    const column = lines[lines.length - 1].length + 1;
+    if (!editor) return;
+    const { line, column } = editor.getCursor();
     els.positionInfo.textContent = `Ln ${line}, Col ${column}`;
   }
 
   function updateWordCount() {
-    const text = els.editor.value.trim();
+    if (!editor) return;
+    const value = editor.getValue();
+    const text = value.trim();
     const words = text ? text.split(/\s+/).length : 0;
-    const chars = els.editor.value.length;
+    const chars = value.length;
     els.wordInfo.textContent = `${words.toLocaleString()} ${pluralize(words, 'word', 'words')} · ${chars.toLocaleString()} ${pluralize(chars, 'character', 'characters')}`;
   }
 
@@ -153,20 +172,62 @@
 
   /* ---------- Preview ---------- */
 
+  function showPageFrame(src) {
+    if (src) {
+      els.pageFrame.hidden = false;
+      els.pageFrame.src = src;
+    } else {
+      els.pageFrame.hidden = true;
+      els.pageFrame.removeAttribute('src');
+    }
+  }
+
   function renderPreviewNow() {
     window.clearTimeout(previewTimer);
     previewTimer = null;
+    previewSeq += 1;
+    const seq = previewSeq;
 
-    const source = els.editor.value;
+    if (!editor) return;
+    const source = editor.getValue();
     const empty = source.trim().length === 0;
-    if (empty) {
+    const mode = state.language.preview;
+
+    if (mode === 'none') {
       els.preview.innerHTML = '';
-    } else if (state.language.markdown) {
-      els.preview.innerHTML = api.renderMarkdown(source);
-    } else {
-      els.preview.innerHTML = api.renderCode(source, state.language.id);
+      els.pageFrame.hidden = true;
+      els.pageFrame.removeAttribute('src');
+      els.previewEmpty.hidden = true;
+      els.previewScroll.classList.remove('page-mode');
+      return;
     }
+
+    if (mode === 'markdown') {
+      els.previewScroll.classList.remove('page-mode');
+      els.preview.hidden = false;
+      showPageFrame('');
+      els.preview.innerHTML = empty ? '' : api.renderMarkdown(source);
+      els.previewEmpty.hidden = !empty;
+      return;
+    }
+
+    // Web page file: render the result in a sandboxed frame.
+    els.previewScroll.classList.add('page-mode');
+    els.preview.hidden = true;
+    els.preview.innerHTML = '';
     els.previewEmpty.hidden = !empty;
+
+    if (empty) {
+      showPageFrame('');
+      return;
+    }
+
+    api.setPagePreview(source).then(() => {
+      if (seq !== previewSeq) return;
+      showPageFrame(`page-preview://local/__doc__?t=${seq}`);
+    }).catch(() => {
+      if (seq === previewSeq) showPageFrame('');
+    });
   }
 
   function schedulePreview() {
@@ -177,7 +238,8 @@
   /* ---------- Editor change flow ---------- */
 
   function refreshDirtyState() {
-    const dirty = state.hasDoc && els.editor.value !== state.savedContent;
+    if (!editor) return;
+    const dirty = state.hasDoc && editor.getValue() !== state.savedContent;
     if (dirty !== state.dirty) {
       state.dirty = dirty;
       updateChrome();
@@ -201,23 +263,23 @@
     state.dirty = false;
     state.language = file.language || DEFAULT_LANGUAGE;
 
-    els.editor.value = file.content;
-    els.editor.scrollTop = 0;
+    editor.setLanguage(state.language.id);
+    editor.setValue(file.content);
     els.previewScroll.scrollTop = 0;
 
     updateChrome();
     updateStatus();
     renderPreviewNow();
 
-    els.editor.focus({ preventScroll: true });
-    els.editor.setSelectionRange(0, 0);
+    editor.focus();
+    editor.goToStart();
     updateCursor();
   }
 
   async function saveFile() {
     if (!state.hasDoc) return false;
 
-    const content = els.editor.value;
+    const content = editor.getValue();
     let result;
 
     if (state.path) {
@@ -236,8 +298,9 @@
     state.path = result.file.path;
     state.name = result.file.name;
     state.savedContent = content;
-    state.dirty = els.editor.value !== content;
+    state.dirty = editor.getValue() !== content;
     if (result.file.language) state.language = result.file.language;
+    editor.setLanguage(state.language.id);
 
     updateChrome();
     updateStatus();
@@ -252,7 +315,7 @@
   async function saveFileAs() {
     if (!state.hasDoc) return false;
 
-    const content = els.editor.value;
+    const content = editor.getValue();
     const result = await api.saveAs(content, state.name || 'Untitled.md');
 
     if (result.canceled) return false;
@@ -264,8 +327,9 @@
     state.path = result.file.path;
     state.name = result.file.name;
     state.savedContent = content;
-    state.dirty = els.editor.value !== content;
+    state.dirty = editor.getValue() !== content;
     if (result.file.language) state.language = result.file.language;
+    editor.setLanguage(state.language.id);
 
     updateChrome();
     updateStatus();
@@ -294,14 +358,14 @@
     state.dirty = false;
     state.language = DEFAULT_LANGUAGE;
 
-    els.editor.value = '';
-    els.editor.scrollTop = 0;
+    editor.setLanguage(state.language.id);
+    editor.setValue('');
     els.previewScroll.scrollTop = 0;
 
     updateChrome();
     updateStatus();
     renderPreviewNow();
-    els.editor.focus();
+    editor.focus();
   }
 
   async function openFromDialog() {
@@ -349,26 +413,6 @@
   els.saveBtn.addEventListener('click', saveFile);
   els.saveAsBtn.addEventListener('click', saveFileAs);
 
-  els.editor.addEventListener('input', handleEditorChange);
-  els.editor.addEventListener('keyup', updateCursor);
-  els.editor.addEventListener('click', updateCursor);
-  els.editor.addEventListener('select', updateCursor);
-
-  els.editor.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return;
-
-    event.preventDefault();
-    const start = els.editor.selectionStart;
-    const end = els.editor.selectionEnd;
-    const value = els.editor.value;
-    const inserted = '  ';
-
-    els.editor.value = `${value.slice(0, start)}${inserted}${value.slice(end)}`;
-    const caret = start + inserted.length;
-    els.editor.setSelectionRange(caret, caret);
-    handleEditorChange();
-  });
-
   document.addEventListener('keydown', (event) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
 
@@ -386,7 +430,7 @@
       newDocument();
     } else if (key === 'e' && !event.shiftKey) {
       event.preventDefault();
-      if (state.hasDoc) setEditorVisible(!state.editorVisible);
+      if (state.hasDoc && state.language.preview !== 'none') setEditorVisible(!state.editorVisible);
     }
   });
 
@@ -554,8 +598,8 @@
         // The toggle still works without saved preferences.
       }
     }
-    if (visible && state.hasDoc) {
-      els.editor.focus({ preventScroll: true });
+    if (visible && state.hasDoc && editor) {
+      editor.focus();
     }
   }
 

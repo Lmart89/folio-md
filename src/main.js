@@ -26,9 +26,42 @@ const OPEN_FILTERS = [
 
 let mainWindow = null;
 let assetBaseDir = null;
+let pagePreviewHtml = null;
 let rendererDirty = false;
 let allowClose = false;
 let pendingOpenPath = null;
+
+const PAGE_ASSET_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.xhtml': 'application/xhtml+xml; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.bmp': 'image/bmp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.txt': 'text/plain; charset=utf-8',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.wasm': 'application/wasm',
+};
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -37,6 +70,15 @@ protocol.registerSchemesAsPrivileged([
       standard: true,
       secure: true,
       supportFetchAPI: true,
+    },
+  },
+  {
+    scheme: 'page-preview',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
     },
   },
 ]);
@@ -169,6 +211,11 @@ function registerIpc() {
     }
   });
 
+  ipcMain.handle('preview:setPage', (_event, source) => {
+    pagePreviewHtml = typeof source === 'string' ? source : '';
+    return { ok: true };
+  });
+
   ipcMain.handle('app:getLaunchFile', () => {
     const file = pendingOpenPath;
     pendingOpenPath = null;
@@ -238,6 +285,54 @@ function registerAssetProtocol() {
   });
 }
 
+// Serves the HTML/SVG document that is being edited and its local assets
+// (styles, scripts, images) from the open file's folder.
+function registerPagePreviewProtocol() {
+  protocol.handle('page-preview', async (request) => {
+    try {
+      const requestUrl = new URL(request.url);
+      let relative = requestUrl.pathname.replace(/^\/+/, '');
+      try {
+        relative = decodeURIComponent(relative);
+      } catch {
+        // Keep the raw path when it is not valid URL encoding.
+      }
+
+      if (relative === '__doc__') {
+        if (typeof pagePreviewHtml !== 'string') return new Response(null, { status: 404 });
+        return new Response(pagePreviewHtml, {
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'no-store',
+          },
+        });
+      }
+
+      if (!assetBaseDir || !relative) return new Response(null, { status: 404 });
+
+      const target = path.resolve(assetBaseDir, relative.replace(/\\/g, '/'));
+      const insideBase = path.relative(assetBaseDir, target);
+      if (!insideBase || insideBase.startsWith('..') || path.isAbsolute(insideBase)) {
+        return new Response(null, { status: 403 });
+      }
+      const mime = PAGE_ASSET_TYPES[path.extname(target).toLowerCase()] || 'application/octet-stream';
+
+      const response = await net.fetch(pathToFileURL(target).toString());
+      if (!response.ok) return new Response(null, { status: 404 });
+
+      return new Response(response.body, {
+        status: 200,
+        headers: {
+          'content-type': mime,
+          'cache-control': 'no-store',
+        },
+      });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+}
+
 function createWindow() {
   allowClose = false;
   rendererDirty = false;
@@ -286,6 +381,13 @@ function createWindow() {
     if (url !== win.webContents.getURL()) event.preventDefault();
   });
 
+  // Links inside the web page preview stay out of the page itself.
+  win.webContents.on('will-frame-navigate', (details) => {
+    if (!details.isMainFrame && !details.url.startsWith('page-preview://')) {
+      details.preventDefault();
+    }
+  });
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isSafeExternalUrl(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -318,6 +420,7 @@ if (!hasSingleInstanceLock) {
     Menu.setApplicationMenu(null);
     registerIpc();
     registerAssetProtocol();
+    registerPagePreviewProtocol();
     createWindow();
 
     app.on('activate', () => {
