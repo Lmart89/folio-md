@@ -79,4 +79,28 @@ function renderMarkdown(source) {
   return md.render(source);
 }
 
-module.exports = { renderMarkdown };
+// Very large files stay readable without blocking the window.
+const MAX_HIGHLIGHT_LENGTH = 200000;
+
+function renderCode(source, languageId) {
+  const code = String(source ?? '');
+  const escaped = md.utils.escapeHtml(code);
+  const requested = typeof languageId === 'string' ? languageId : 'plaintext';
+  const safeId = /^[a-z0-9-]+$/i.test(requested) ? requested : 'plaintext';
+
+  if (code.length > MAX_HIGHLIGHT_LENGTH || safeId === 'plaintext' || !hljs.getLanguage(safeId)) {
+    return `<pre class="hljs code-view"><code class="language-${safeId}">${escaped}</code></pre>`;
+  }
+
+  try {
+    const highlighted = hljs.highlight(code, {
+      language: safeId,
+      ignoreIllegals: true,
+    }).value;
+    return `<pre class="hljs code-view"><code class="language-${safeId}">${highlighted}</code></pre>`;
+  } catch {
+    return `<pre class="hljs code-view"><code class="language-${safeId}">${escaped}</code></pre>`;
+  }
+}
+
+module.exports = { renderMarkdown, renderCode };

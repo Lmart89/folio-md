@@ -1,7 +1,7 @@
 'use strict';
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
-const { renderMarkdown } = require('./markdown');
+const { renderMarkdown, renderCode } = require('./markdown');
 
 function subscribe(channel, callback) {
   const listener = (_event, payload) => callback(payload);
@@ -11,6 +11,7 @@ function subscribe(channel, callback) {
 
 contextBridge.exposeInMainWorld('studio', {
   renderMarkdown: (source) => renderMarkdown(typeof source === 'string' ? source : ''),
+  renderCode: (source, languageId) => renderCode(typeof source === 'string' ? source : '', typeof languageId === 'string' ? languageId : 'plaintext'),
 
   openDialog: () => ipcRenderer.invoke('file:openDialog'),
   openPath: (filePath) => ipcRenderer.invoke('file:openPath', filePath),

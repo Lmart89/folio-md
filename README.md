@@ -8,7 +8,8 @@ Built with Electron, `markdown-it`, and `highlight.js`.
 
 ## Features
 
-- Side-by-side view: Markdown editor on the left, live HTML preview on the right.
+- Opens Markdown, code, and plain text files. C, C++, JavaScript, TypeScript, Python, JSON, HTML, CSS, and other common languages get syntax highlighting in the preview.
+- Side-by-side view: source editor on the left, live preview on the right.
 - Hide the editor (Ctrl+E) to read the preview at full width. The app remembers your choice.
 - Open, new, save, and save as, with a prompt before discarding unsaved changes.
 - Live preview as you type, with syntax highlighting for code blocks.
@@ -54,6 +55,8 @@ The app icon comes from the Folio mark (`build/folio-mark.svg`). `build/make-ico
 
 ## Notes
 
+- For Markdown files the preview shows the rendered page. For code and text files the preview shows the highlighted source, read-only.
+- Binary files (for example images or programs) are not opened.
 - Relative image paths resolve from the folder of the open Markdown file.
 - The window title shows the file name and a dot when there are unsaved changes.
 

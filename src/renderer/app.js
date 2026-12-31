@@ -28,9 +28,16 @@
     wordInfo: $('wordInfo'),
     wordSep: $('wordSep'),
     fileState: $('fileState'),
+    editorBadge: $('editorBadge'),
+    editorMeta: $('editorMeta'),
+    previewBadge: $('previewBadge'),
+    previewMetaLabel: $('previewMetaLabel'),
+    docLanguage: $('docLanguage'),
     dropOverlay: $('dropOverlay'),
     toast: $('toast'),
   };
+
+  const DEFAULT_LANGUAGE = Object.freeze({ id: 'markdown', name: 'Markdown', badge: 'MD', markdown: true });
 
   const state = {
     path: null,
@@ -39,6 +46,7 @@
     hasDoc: false,
     dirty: false,
     editorVisible: true,
+    language: DEFAULT_LANGUAGE,
   };
 
   let previewTimer = null;
@@ -86,6 +94,13 @@
     els.editorToggleBtn.setAttribute('aria-pressed', String(!state.editorVisible));
     els.editorToggleLabel.textContent = state.editorVisible ? 'Hide editor' : 'Show editor';
     els.editorToggleBtn.title = state.editorVisible ? 'Hide editor (Ctrl+E)' : 'Show editor (Ctrl+E)';
+
+    const lang = state.language;
+    els.editorBadge.textContent = lang.badge;
+    els.editorMeta.textContent = lang.markdown ? 'Markdown source' : `${lang.name} source`;
+    els.previewBadge.textContent = lang.markdown ? 'HTML' : lang.badge;
+    els.previewMetaLabel.textContent = lang.markdown ? 'Updates as you type' : 'Highlighted as you type';
+    els.docLanguage.textContent = lang.name;
 
     const title = `${state.name}${state.dirty ? ' •' : ''} — Folio MD`;
     document.title = title;
@@ -144,7 +159,13 @@
 
     const source = els.editor.value;
     const empty = source.trim().length === 0;
-    els.preview.innerHTML = empty ? '' : api.renderMarkdown(source);
+    if (empty) {
+      els.preview.innerHTML = '';
+    } else if (state.language.markdown) {
+      els.preview.innerHTML = api.renderMarkdown(source);
+    } else {
+      els.preview.innerHTML = api.renderCode(source, state.language.id);
+    }
     els.previewEmpty.hidden = !empty;
   }
 
@@ -178,6 +199,7 @@
     state.savedContent = file.content;
     state.hasDoc = true;
     state.dirty = false;
+    state.language = file.language || DEFAULT_LANGUAGE;
 
     els.editor.value = file.content;
     els.editor.scrollTop = 0;
@@ -215,6 +237,7 @@
     state.name = result.file.name;
     state.savedContent = content;
     state.dirty = els.editor.value !== content;
+    if (result.file.language) state.language = result.file.language;
 
     updateChrome();
     updateStatus();
@@ -242,6 +265,7 @@
     state.name = result.file.name;
     state.savedContent = content;
     state.dirty = els.editor.value !== content;
+    if (result.file.language) state.language = result.file.language;
 
     updateChrome();
     updateStatus();
@@ -268,6 +292,7 @@
     state.savedContent = '';
     state.hasDoc = true;
     state.dirty = false;
+    state.language = DEFAULT_LANGUAGE;
 
     els.editor.value = '';
     els.editor.scrollTop = 0;
@@ -507,11 +532,6 @@
 
     const file = event.dataTransfer.files && event.dataTransfer.files[0];
     if (!file) return;
-
-    if (!/\.(md|markdown|mdown|mkd)$/i.test(file.name)) {
-      showToast('Please drop a Markdown file (.md).', 'error');
-      return;
-    }
 
     const filePath = api.pathForFile(file);
     if (!filePath) {
