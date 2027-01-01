@@ -1,8 +1,8 @@
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor, highlightSpecialChars, placeholder } from '@codemirror/view';
 import { EditorState, Compartment } from '@codemirror/state';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo as undoCommand, redo as redoCommand, selectAll as selectAllCommand } from '@codemirror/commands';
 import { syntaxHighlighting, HighlightStyle, bracketMatching, indentUnit, indentOnInput, StreamLanguage } from '@codemirror/language';
-import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { searchKeymap, highlightSelectionMatches, openSearchPanel } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
 
@@ -112,6 +112,25 @@ const highlightStyle = HighlightStyle.define([
   { tag: [t.variableName], color: '#2b3631' },
 ]);
 
+const darkHighlightStyle = HighlightStyle.define([
+  { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword, t.definitionKeyword], color: '#f08a62' },
+  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: '#7c8a82', fontStyle: 'italic' },
+  { tag: [t.string, t.special(t.string), t.regexp, t.character], color: '#a8c98a' },
+  { tag: [t.number, t.bool, t.null, t.atom, t.literal], color: '#e9c46a' },
+  { tag: [t.typeName, t.className, t.namespace, t.standard(t.typeName)], color: '#6fb3c0' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName))], color: '#c3a6e8' },
+  { tag: [t.propertyName, t.attributeName, t.labelName], color: '#8cc7c0' },
+  { tag: [t.tagName], color: '#f08a62' },
+  { tag: [t.meta, t.processingInstruction, t.documentMeta, t.annotation], color: '#d4b483' },
+  { tag: [t.heading], fontWeight: '700', color: '#f2ede2' },
+  { tag: [t.emphasis], fontStyle: 'italic' },
+  { tag: [t.strong], fontWeight: '700' },
+  { tag: [t.link, t.url], color: '#f0916d', textDecoration: 'underline' },
+  { tag: [t.invalid], color: '#ff7a6b' },
+  { tag: [t.operator, t.punctuation, t.bracket, t.separator], color: '#9aa6a0' },
+  { tag: [t.variableName], color: '#d9ded8' },
+]);
+
 const folioTheme = EditorView.theme({
   '&': {
     height: '100%',
@@ -123,7 +142,7 @@ const folioTheme = EditorView.theme({
   },
   '.cm-scroller': {
     fontFamily: 'var(--font-mono)',
-    fontSize: '14px',
+    fontSize: 'var(--editor-font-size, 14px)',
     lineHeight: '1.78',
     overflow: 'auto',
   },
@@ -139,7 +158,7 @@ const folioTheme = EditorView.theme({
     border: '0',
     backgroundColor: 'transparent',
     color: '#b3ab9c',
-    fontSize: '12.5px',
+    fontSize: 'calc(var(--editor-font-size, 14px) * 0.89)',
   },
   '.cm-lineNumbers .cm-gutterElement': {
     padding: '0 10px 0 4px',
@@ -186,23 +205,126 @@ const folioTheme = EditorView.theme({
   },
 });
 
+const folioDarkTheme = EditorView.theme({
+  '&': {
+    height: '100%',
+    backgroundColor: 'transparent',
+    color: '#d9ded8',
+  },
+  '&.cm-focused': {
+    outline: 'none',
+  },
+  '.cm-scroller': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: 'var(--editor-font-size, 14px)',
+    lineHeight: '1.78',
+    overflow: 'auto',
+  },
+  '.cm-content': {
+    padding: '28px 30px 70px 4px',
+    caretColor: '#e9764f',
+  },
+  '.cm-line': {
+    padding: '0 4px',
+  },
+  '.cm-gutters': {
+    padding: '28px 0 0 14px',
+    border: '0',
+    backgroundColor: 'transparent',
+    color: '#5e6b64',
+    fontSize: 'calc(var(--editor-font-size, 14px) * 0.89)',
+  },
+  '.cm-lineNumbers .cm-gutterElement': {
+    padding: '0 10px 0 4px',
+    minWidth: '30px',
+  },
+  '.cm-activeLine': {
+    backgroundColor: 'rgba(240, 138, 98, 0.07)',
+  },
+  '.cm-activeLineGutter': {
+    backgroundColor: 'transparent',
+    color: '#f0916d',
+  },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
+    backgroundColor: '#4a3a33',
+  },
+  '.cm-cursor, .cm-dropCursor': {
+    borderLeftColor: '#e9764f',
+    borderLeftWidth: '1.6px',
+  },
+  '.cm-matchingBracket': {
+    backgroundColor: 'rgba(240, 138, 98, 0.16)',
+    outline: '1px solid rgba(240, 138, 98, 0.4)',
+  },
+  '.cm-selectionMatch': {
+    backgroundColor: 'rgba(240, 138, 98, 0.24)',
+  },
+  '.cm-placeholder': {
+    color: '#6c7972',
+  },
+  '.cm-panels': {
+    backgroundColor: '#202b27',
+    color: '#d9ded8',
+  },
+  '.cm-panels.cm-panels-bottom': {
+    borderTop: '1px solid #2c3833',
+  },
+  '.cm-searchMatch': {
+    backgroundColor: '#6b5520',
+  },
+  '.cm-textfield': {
+    border: '1px solid #3a4842',
+    backgroundColor: '#161d1a',
+    color: '#d9ded8',
+  },
+  '.cm-button': {
+    backgroundColor: '#2a3732',
+    backgroundImage: 'none',
+    border: '1px solid #3a4842',
+    color: '#d9ded8',
+  },
+}, { dark: true });
+
 function placeholderText(id) {
   return id === 'markdown' ? 'Start writing in Markdown…' : 'Start typing…';
 }
 
-export function createEditor({ parent, initialValue = '', languageId = 'plaintext', onChange, onCursor }) {
+export function createEditor({
+  parent,
+  initialValue = '',
+  languageId = 'plaintext',
+  dark = false,
+  showLineNumbers = true,
+  lineWrapping = true,
+  spellcheck = true,
+  onChange,
+  onCursor,
+}) {
   const languageSlot = new Compartment();
+  const numbersSlot = new Compartment();
+  const wrapSlot = new Compartment();
+  const spellSlot = new Compartment();
+  const themeSlot = new Compartment();
   let silent = false;
 
   const languageExtensions = (id) => [languageSupport(id), placeholder(placeholderText(id))];
+  const numbersExtensions = (on) => (on ? [lineNumbers(), highlightActiveLineGutter()] : []);
+  const wrapExtensions = (on) => (on ? EditorView.lineWrapping : []);
+  const spellExtensions = (on) => EditorView.contentAttributes.of({
+    spellcheck: on ? 'true' : 'false',
+    autocapitalize: 'off',
+    autocomplete: 'off',
+  });
+  const themeExtensions = (isDark) => (isDark
+    ? [folioDarkTheme, syntaxHighlighting(darkHighlightStyle)]
+    : [folioTheme, syntaxHighlighting(highlightStyle)]);
 
   const view = new EditorView({
     parent,
     state: EditorState.create({
       doc: String(initialValue ?? ''),
       extensions: [
-        lineNumbers(),
-        highlightActiveLineGutter(),
+        numbersSlot.of(numbersExtensions(Boolean(showLineNumbers))),
         highlightSpecialChars(),
         history(),
         drawSelection(),
@@ -213,7 +335,7 @@ export function createEditor({ parent, initialValue = '', languageId = 'plaintex
         closeBrackets(),
         highlightActiveLine(),
         highlightSelectionMatches(),
-        EditorView.lineWrapping,
+        wrapSlot.of(wrapExtensions(Boolean(lineWrapping))),
         indentUnit.of('  '),
         EditorState.tabSize.of(2),
         keymap.of([
@@ -224,13 +346,8 @@ export function createEditor({ parent, initialValue = '', languageId = 'plaintex
           indentWithTab,
         ]),
         languageSlot.of(languageExtensions(languageId)),
-        syntaxHighlighting(highlightStyle),
-        folioTheme,
-        EditorView.contentAttributes.of({
-          spellcheck: 'true',
-          autocapitalize: 'off',
-          autocomplete: 'off',
-        }),
+        spellSlot.of(spellExtensions(Boolean(spellcheck))),
+        themeSlot.of(themeExtensions(Boolean(dark))),
         EditorView.updateListener.of((update) => {
           if (silent) return;
           if (update.docChanged) {
@@ -267,6 +384,30 @@ export function createEditor({ parent, initialValue = '', languageId = 'plaintex
     });
   }
 
+  function setDark(isDark) {
+    view.dispatch({
+      effects: themeSlot.reconfigure(themeExtensions(Boolean(isDark))),
+    });
+  }
+
+  function setLineNumbers(on) {
+    view.dispatch({
+      effects: numbersSlot.reconfigure(numbersExtensions(Boolean(on))),
+    });
+  }
+
+  function setLineWrapping(on) {
+    view.dispatch({
+      effects: wrapSlot.reconfigure(wrapExtensions(Boolean(on))),
+    });
+  }
+
+  function setSpellcheck(on) {
+    view.dispatch({
+      effects: spellSlot.reconfigure(spellExtensions(Boolean(on))),
+    });
+  }
+
   function getCursor() {
     const head = view.state.selection.main.head;
     const line = view.state.doc.lineAt(head);
@@ -287,5 +428,39 @@ export function createEditor({ parent, initialValue = '', languageId = 'plaintex
     view.scrollDOM.scrollTop = 0;
   }
 
-  return { getValue, setValue, setLanguage, getCursor, focus, goToStart };
+  function undo() {
+    undoCommand(view);
+    view.focus();
+  }
+
+  function redo() {
+    redoCommand(view);
+    view.focus();
+  }
+
+  function selectAll() {
+    selectAllCommand(view);
+    view.focus();
+  }
+
+  function openSearch() {
+    openSearchPanel(view);
+  }
+
+  return {
+    getValue,
+    setValue,
+    setLanguage,
+    setDark,
+    setLineNumbers,
+    setLineWrapping,
+    setSpellcheck,
+    getCursor,
+    focus,
+    goToStart,
+    undo,
+    redo,
+    selectAll,
+    openSearch,
+  };
 }

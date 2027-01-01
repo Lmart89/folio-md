@@ -36,9 +36,45 @@
     docLanguage: $('docLanguage'),
     dropOverlay: $('dropOverlay'),
     toast: $('toast'),
+    menubar: $('menubar'),
+    app: document.querySelector('.app'),
   };
 
   const DEFAULT_LANGUAGE = Object.freeze({ id: 'markdown', name: 'Markdown', badge: 'MD', markdown: true, preview: 'markdown' });
+
+  const SETTINGS_KEY = 'foliomd.settings';
+  const DEFAULT_SETTINGS = Object.freeze({
+    theme: 'light',
+    editorFont: 'medium',
+    previewFont: 'medium',
+    lineNumbers: true,
+    lineWrap: true,
+    spellcheck: true,
+    statusBar: true,
+  });
+  const EDITOR_FONT_SIZES = { small: '12.5px', medium: '14px', large: '16.5px' };
+  const PREVIEW_FONT_SIZES = { small: '15px', medium: '16.5px', large: '18.5px' };
+
+  function loadSettings() {
+    const result = { ...DEFAULT_SETTINGS };
+    try {
+      const raw = window.localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return result;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return result;
+      if (saved.theme === 'light' || saved.theme === 'dark') result.theme = saved.theme;
+      if (EDITOR_FONT_SIZES[saved.editorFont]) result.editorFont = saved.editorFont;
+      if (PREVIEW_FONT_SIZES[saved.previewFont]) result.previewFont = saved.previewFont;
+      for (const key of ['lineNumbers', 'lineWrap', 'spellcheck', 'statusBar']) {
+        if (typeof saved[key] === 'boolean') result[key] = saved[key];
+      }
+    } catch {
+      // Use the default settings.
+    }
+    return result;
+  }
+
+  const settings = loadSettings();
 
   const state = {
     path: null,
@@ -68,6 +104,10 @@
       parent: els.editor,
       initialValue: '',
       languageId: DEFAULT_LANGUAGE.id,
+      dark: settings.theme === 'dark',
+      showLineNumbers: settings.lineNumbers,
+      lineWrapping: settings.lineWrap,
+      spellcheck: settings.spellcheck,
       onChange: handleEditorChange,
       onCursor: updateCursor,
     });
@@ -126,6 +166,7 @@
     document.title = title;
     api.setTitle(title);
     api.setDirty(state.dirty);
+    syncMenu();
   }
 
   function updateFileState() {
@@ -406,6 +447,165 @@
 
   /* ---------- Events: file actions ---------- */
 
+  /* ---------- Settings and menu bar ---------- */
+
+  function saveSettings() {
+    try {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      // Settings still apply for this session.
+    }
+  }
+
+  function applySettings() {
+    const root = document.documentElement;
+    root.dataset.theme = settings.theme === 'dark' ? 'dark' : 'light';
+    root.style.setProperty('--editor-font-size', EDITOR_FONT_SIZES[settings.editorFont] || EDITOR_FONT_SIZES.medium);
+    root.style.setProperty('--preview-font-size', PREVIEW_FONT_SIZES[settings.previewFont] || PREVIEW_FONT_SIZES.medium);
+    if (els.app) els.app.classList.toggle('statusbar-hidden', !settings.statusBar);
+    if (editor) {
+      editor.setDark(settings.theme === 'dark');
+      editor.setLineNumbers(settings.lineNumbers);
+      editor.setLineWrapping(settings.lineWrap);
+      editor.setSpellcheck(settings.spellcheck);
+    }
+    syncMenu();
+  }
+
+  function syncMenu() {
+    if (!els.menubar) return;
+
+    els.menubar.querySelectorAll('[data-setting]').forEach((item) => {
+      const key = item.dataset.setting;
+      const checked = item.dataset.value !== undefined
+        ? settings[key] === item.dataset.value
+        : Boolean(settings[key]);
+      item.classList.toggle('checked', checked);
+      item.setAttribute('aria-checked', String(checked));
+    });
+
+    const editorItem = els.menubar.querySelector('[data-command="toggleEditor"]');
+    if (editorItem) {
+      const hasPreview = state.hasDoc && state.language.preview !== 'none';
+      const shown = hasPreview && state.editorVisible;
+      editorItem.disabled = !hasPreview;
+      editorItem.classList.toggle('checked', shown);
+      editorItem.setAttribute('aria-checked', String(shown));
+    }
+
+    const needsDoc = ['save', 'saveAs', 'undo', 'redo', 'find', 'replace', 'selectAll'];
+    els.menubar.querySelectorAll('.menu-item[data-command]').forEach((item) => {
+      if (needsDoc.includes(item.dataset.command)) {
+        item.disabled = !state.hasDoc;
+      }
+    });
+  }
+
+  function closeMenus() {
+    if (!els.menubar) return;
+    els.menubar.querySelectorAll('.menu.open').forEach((menu) => {
+      menu.classList.remove('open');
+      const label = menu.querySelector('.menu-label');
+      if (label) label.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function runMenuCommand(item) {
+    const setting = item.dataset.setting;
+    if (setting) {
+      if (item.dataset.value !== undefined) settings[setting] = item.dataset.value;
+      else settings[setting] = !settings[setting];
+      saveSettings();
+      applySettings();
+      return;
+    }
+
+    switch (item.dataset.command) {
+      case 'new':
+        newDocument();
+        break;
+      case 'open':
+        openFromDialog();
+        break;
+      case 'save':
+        saveFile();
+        break;
+      case 'saveAs':
+        saveFileAs();
+        break;
+      case 'exit':
+        tryClose();
+        break;
+      case 'undo':
+        if (editor && state.hasDoc) editor.undo();
+        break;
+      case 'redo':
+        if (editor && state.hasDoc) editor.redo();
+        break;
+      case 'find':
+      case 'replace':
+        if (editor && state.hasDoc) editor.openSearch();
+        break;
+      case 'selectAll':
+        if (editor && state.hasDoc) editor.selectAll();
+        break;
+      case 'toggleEditor':
+        if (state.hasDoc && state.language.preview !== 'none') setEditorVisible(!state.editorVisible);
+        break;
+      case 'resetSettings':
+        Object.assign(settings, DEFAULT_SETTINGS);
+        saveSettings();
+        applySettings();
+        showToast('Settings reset to defaults');
+        break;
+      default:
+        break;
+    }
+  }
+
+  if (els.menubar) {
+    els.menubar.addEventListener('click', (event) => {
+      const label = event.target.closest('.menu-label');
+      if (label) {
+        const menu = label.closest('.menu');
+        const wasOpen = menu.classList.contains('open');
+        closeMenus();
+        if (!wasOpen) {
+          menu.classList.add('open');
+          label.setAttribute('aria-expanded', 'true');
+        }
+        return;
+      }
+
+      const item = event.target.closest('.menu-item');
+      if (item && !item.disabled) {
+        runMenuCommand(item);
+        closeMenus();
+      }
+    });
+
+    els.menubar.addEventListener('mouseover', (event) => {
+      if (!els.menubar.querySelector('.menu.open')) return;
+      const label = event.target.closest('.menu-label');
+      if (!label) return;
+      const menu = label.closest('.menu');
+      if (menu.classList.contains('open')) return;
+      closeMenus();
+      menu.classList.add('open');
+      label.setAttribute('aria-expanded', 'true');
+    });
+
+    els.menubar.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeMenus();
+      }
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!els.menubar.contains(event.target)) closeMenus();
+    });
+  }
+
   els.newBtn.addEventListener('click', newDocument);
   els.welcomeNewBtn.addEventListener('click', newDocument);
   els.openBtn.addEventListener('click', openFromDialog);
@@ -431,8 +631,28 @@
     } else if (key === 'e' && !event.shiftKey) {
       event.preventDefault();
       if (state.hasDoc && state.language.preview !== 'none') setEditorVisible(!state.editorVisible);
+    } else if ((key === 'f' || key === 'h') && !event.shiftKey) {
+      event.preventDefault();
+      if (editor && state.hasDoc) editor.openSearch();
+    } else if (key === '=' || key === '+') {
+      event.preventDefault();
+      stepEditorFont(1);
+    } else if (key === '-') {
+      event.preventDefault();
+      stepEditorFont(-1);
     }
   });
+
+  function stepEditorFont(direction) {
+    const order = ['small', 'medium', 'large'];
+    const index = order.indexOf(settings.editorFont);
+    const next = order[Math.min(order.length - 1, Math.max(0, (index < 0 ? 1 : index) + direction))];
+    if (next !== settings.editorFont) {
+      settings.editorFont = next;
+      saveSettings();
+      applySettings();
+    }
+  }
 
   /* ---------- Events: preview links ---------- */
 
@@ -524,7 +744,7 @@
 
   /* ---------- Events: window and second-instance messages ---------- */
 
-  api.onRequestClose(async () => {
+  async function tryClose() {
     if (closePending) return;
     closePending = true;
     try {
@@ -534,6 +754,10 @@
     } finally {
       closePending = false;
     }
+  }
+
+  api.onRequestClose(() => {
+    tryClose();
   });
 
   api.onOpenPath((filePath) => {
@@ -620,6 +844,7 @@
 
   restoreSplit();
   restoreEditorVisibility();
+  applySettings();
   updateChrome();
   updateStatus();
 

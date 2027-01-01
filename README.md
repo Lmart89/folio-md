@@ -9,6 +9,12 @@ Built with Electron, `markdown-it`, `highlight.js`, and CodeMirror 6.
 ## Features
 
 - Opens Markdown, code, and plain text files.
+- Top menu bar with File, Edit, View, and Settings menus:
+  - **File**: New, Open, Save, Save as, Exit.
+  - **Edit**: Undo, Redo, Find, Replace, Select all.
+  - **View**: show or hide the editor pane, line numbers, word wrap, spell check, and the status bar.
+  - **Settings**: Light or Dark theme, editor font size, preview text size, and Reset settings.
+- Theme, font sizes, and view options are saved and restored on the next start.
 - Three ways to view a file, based on its type:
   - **Markdown**: the editor and the rendered HTML preview sit side by side and update together.
   - **HTML, XHTML, and SVG**: the editor and the rendered web page sit side by side. The page runs its own scripts and loads local CSS, JavaScript, and images from the same folder.
@@ -56,6 +62,8 @@ The app icon comes from the Folio mark (`build/folio-mark.svg`). `build/make-ico
 | Ctrl+E | Hide or show the editor (when a preview is shown) |
 | Tab | Indent in the editor |
 | Ctrl+F | Find in the editor |
+| Ctrl+H | Replace in the editor |
+| Ctrl+= / Ctrl+- | Increase or decrease the editor font size |
 
 ## Notes
 

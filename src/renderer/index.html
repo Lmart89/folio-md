@@ -48,6 +48,67 @@
       </nav>
     </header>
 
+    <nav class="menubar" id="menubar" aria-label="Main menu">
+      <div class="menu">
+        <button type="button" class="menu-label" aria-haspopup="true" aria-expanded="false">File</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" class="menu-item" role="menuitem" data-command="new"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">New</span><kbd>Ctrl+N</kbd></button>
+          <button type="button" class="menu-item" role="menuitem" data-command="open"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Open…</span><kbd>Ctrl+O</kbd></button>
+          <button type="button" class="menu-item" role="menuitem" data-command="save"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Save</span><kbd>Ctrl+S</kbd></button>
+          <button type="button" class="menu-item" role="menuitem" data-command="saveAs"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Save as…</span><kbd>Ctrl+Shift+S</kbd></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-command="exit"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Exit</span></button>
+        </div>
+      </div>
+
+      <div class="menu">
+        <button type="button" class="menu-label" aria-haspopup="true" aria-expanded="false">Edit</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" class="menu-item" role="menuitem" data-command="undo"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Undo</span><kbd>Ctrl+Z</kbd></button>
+          <button type="button" class="menu-item" role="menuitem" data-command="redo"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Redo</span><kbd>Ctrl+Y</kbd></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-command="find"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Find…</span><kbd>Ctrl+F</kbd></button>
+          <button type="button" class="menu-item" role="menuitem" data-command="replace"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Replace…</span><kbd>Ctrl+H</kbd></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-command="selectAll"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Select all</span><kbd>Ctrl+A</kbd></button>
+        </div>
+      </div>
+
+      <div class="menu">
+        <button type="button" class="menu-label" aria-haspopup="true" aria-expanded="false">View</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" class="menu-item checkable" role="menuitemcheckbox" aria-checked="true" data-command="toggleEditor"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Editor pane</span><kbd>Ctrl+E</kbd></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item checkable" role="menuitemcheckbox" aria-checked="true" data-setting="lineNumbers"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Line numbers</span></button>
+          <button type="button" class="menu-item checkable" role="menuitemcheckbox" aria-checked="true" data-setting="lineWrap"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Word wrap</span></button>
+          <button type="button" class="menu-item checkable" role="menuitemcheckbox" aria-checked="true" data-setting="spellcheck"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Spell check</span></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item checkable" role="menuitemcheckbox" aria-checked="true" data-setting="statusBar"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Status bar</span></button>
+        </div>
+      </div>
+
+      <div class="menu">
+        <button type="button" class="menu-label" aria-haspopup="true" aria-expanded="false">Settings</button>
+        <div class="menu-dropdown" role="menu">
+          <div class="menu-heading">Appearance</div>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="true" data-setting="theme" data-value="light"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Light theme</span></button>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="false" data-setting="theme" data-value="dark"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Dark theme</span></button>
+          <div class="menu-sep" role="separator"></div>
+          <div class="menu-heading">Editor font size</div>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="false" data-setting="editorFont" data-value="small"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Small</span></button>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="true" data-setting="editorFont" data-value="medium"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Medium</span></button>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="false" data-setting="editorFont" data-value="large"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Large</span></button>
+          <div class="menu-sep" role="separator"></div>
+          <div class="menu-heading">Preview text size</div>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="false" data-setting="previewFont" data-value="small"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Small</span></button>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="true" data-setting="previewFont" data-value="medium"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Medium</span></button>
+          <button type="button" class="menu-item checkable" role="menuitemradio" aria-checked="false" data-setting="previewFont" data-value="large"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Large</span></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-command="resetSettings"><span class="menu-check" aria-hidden="true"></span><span class="menu-text">Reset settings</span></button>
+        </div>
+      </div>
+    </nav>
+
     <main class="main">
       <section class="welcome" id="welcome" aria-labelledby="welcomeTitle">
         <div class="welcome-inner">
